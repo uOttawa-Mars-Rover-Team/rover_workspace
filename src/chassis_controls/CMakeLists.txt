@@ -140,20 +140,14 @@ install(
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
-  set(ament_cmake_copyright_FOUND TRUE)
-  set(ament_cmake_cpplint_FOUND TRUE)
+  list(APPEND AMENT_LINT_AUTO_EXCLUDE
+    ament_cmake_uncrustify
+  )
   ament_lint_auto_find_test_dependencies()
-endif()
 
-ament_export_targets(${PROJECT_NAME} HAS_LIBRARY_TARGET)
-ament_export_dependencies(
-    ament_cmake
-    rclcpp
-    general_interfaces
-    geometry_msgs
-    pluginlib
-    hardware_interface
-    rclcpp_lifecycle
-    xacro
-)
-ament_package()
+  find_package(ament_cmake_uncrustify REQUIRED)
+  ament_uncrustify(
+    include/chassis_controls
+    src
+  )
+endif()

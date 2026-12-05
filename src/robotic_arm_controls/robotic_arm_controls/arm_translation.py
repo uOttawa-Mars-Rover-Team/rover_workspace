@@ -58,8 +58,7 @@ def set_velocities(velocities: Sequence[float]) -> str:
     """`S;<TW>;<EL>;<SL>;<WP>;<WR>;<EE>;!` — per-joint velocity multipliers."""
     if len(velocities) != len(JOINT_IDS):
         raise ValueError(
-            f"expected {len(JOINT_IDS)} velocities (order {JOINT_IDS}), "
-            f"got {len(velocities)}"
+            f"expected {len(JOINT_IDS)} velocities (order {JOINT_IDS}), " f"got {len(velocities)}"
         )
     fields = ";".join(str(round(float(v), 2)) for v in velocities)
     return frame(f"S;{fields}")
@@ -115,8 +114,8 @@ def parse(frame: str) -> dict:
         return {"type": "S", "velocities": vels}
     if head in ("set0", "stop", "v", "svu", "svd", "svs"):
         return {"type": head}
-    if head.startswith("stepper") and head[len("stepper"):].isdigit():
-        return {"type": "stepper", "n": int(head[len("stepper"):])}
+    if head.startswith("stepper") and head[len("stepper") :].isdigit():
+        return {"type": "stepper", "n": int(head[len("stepper") :])}
     return {"type": "other", "head": head}
 
 

@@ -2,17 +2,16 @@ import os
 
 import xacro
 from ament_index_python.packages import get_package_share_directory
-from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
-
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    package_name = "autonomous_navigation"
+    pass
 
     # Config and URDF paths
     pkg_path = os.path.join(get_package_share_directory("autonomous_navigation"))
@@ -60,7 +59,8 @@ def generate_launch_description():
         ],
     )
 
-    # Run the spawner node from the gazebo_ros package. The entity name doesn't really matter if you only have a single robot.
+    # Run the spawner node from the gazebo_ros package. The entity name doesn't really matter
+    # if you only have a single robot.
     gazebo_spawn_entity_node = Node(
         package="gazebo_ros",
         executable="spawn_entity.py",
@@ -80,9 +80,7 @@ def generate_launch_description():
         package="joy",
         executable="joy_node",
         name="joy_node_sim",
-        parameters=[
-            {"dev": joy_device_launch_config, "deadzone": 0.3, "autorepeat_rate": 20.0}
-        ],
+        parameters=[{"dev": joy_device_launch_config, "deadzone": 0.3, "autorepeat_rate": 20.0}],
     )
 
     teleop_node = Node(

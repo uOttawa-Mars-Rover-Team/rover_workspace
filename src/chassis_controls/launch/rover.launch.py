@@ -87,11 +87,15 @@ def generate_launch_description():
         name="robot_state_publisher",
         output="screen",
         parameters=[robot_description],
-        remappings={("/diff_cont/cmd_vel_unstamped", "/cmd_vel")},
+        remappings=[("/diff_cont/cmd_vel_unstamped", "/cmd_vel")],
     )
 
     ros2_controllers_path = PathJoinSubstitution(
-        [FindPackageShare("chassis_controls"), "config", "rover_ros2_controllers.yaml"]
+        [
+            FindPackageShare("chassis_controls"),
+            "config",
+            "rover_ros2_controllers.yaml",
+        ]
     )
 
     ros2_control_node = Node(
@@ -119,12 +123,8 @@ def generate_launch_description():
         output="screen",
     )
 
-    delay_robot_controller_spawner_after_joint_state_broadcaster_spawner = (
-        RegisterEventHandler(
-            event_handler=OnProcessExit(
-                target_action=joint_state_broadcaster, on_exit=[diff_cont]
-            )
-        )
+    delay_robot_controller_spawner_after_joint_state_broadcaster_spawner = RegisterEventHandler(
+        event_handler=OnProcessExit(target_action=joint_state_broadcaster, on_exit=[diff_cont])
     )
 
     start_joystick_control_cmd = IncludeLaunchDescription(
@@ -140,7 +140,7 @@ def generate_launch_description():
     twist_mux = Node(
         package="twist_mux",
         executable="twist_mux",
-        remappings={("/cmd_vel_out", "/diff_cont/cmd_vel_unstamped")},
+        remappings=[("/cmd_vel_out", "/diff_cont/cmd_vel_unstamped")],
         parameters=[twist_mux_parameters],
     )
 
@@ -158,5 +158,4 @@ def generate_launch_description():
             start_joystick_control_cmd,
             twist_mux,
         ]
-        # ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r /cmd_vel:=/diff_cont/cmd_vel_unstamped
     )

@@ -27,15 +27,13 @@
 import os
 
 from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, SetEnvironmentVariable
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import LoadComposableNodes, Node
 from launch_ros.descriptions import ComposableNode, ParameterFile
 from nav2_common.launch import RewrittenYaml
-
-from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, GroupAction,
-                            SetEnvironmentVariable)
-from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PythonExpression
 
 
 def generate_launch_description():
@@ -83,9 +81,7 @@ def generate_launch_description():
         allow_substs=True,
     )
 
-    stdout_linebuf_envvar = SetEnvironmentVariable(
-        "RCUTILS_LOGGING_BUFFERED_STREAM", "1"
-    )
+    stdout_linebuf_envvar = SetEnvironmentVariable("RCUTILS_LOGGING_BUFFERED_STREAM", "1")
 
     declare_namespace_cmd = DeclareLaunchArgument(
         "namespace", default_value="", description="Top-level namespace"
@@ -142,8 +138,7 @@ def generate_launch_description():
                 respawn_delay=2.0,
                 parameters=[configured_params],
                 arguments=["--ros-args", "--log-level", log_level],
-                remappings=remappings
-                + [("cmd_vel", "cmd_vel_nav"), ("odom", "diff_cont/odom")],
+                remappings=remappings + [("cmd_vel", "cmd_vel_nav"), ("odom", "diff_cont/odom")],
             ),
             Node(
                 package="nav2_smoother",
@@ -239,8 +234,7 @@ def generate_launch_description():
                 plugin="nav2_controller::ControllerServer",
                 name="controller_server",
                 parameters=[configured_params],
-                remappings=remappings
-                + [("cmd_vel", "cmd_vel_nav"), ("odom", "diff_cont/odom")],
+                remappings=remappings + [("cmd_vel", "cmd_vel_nav"), ("odom", "diff_cont/odom")],
             ),
             ComposableNode(
                 package="nav2_smoother",

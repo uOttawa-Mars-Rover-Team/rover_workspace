@@ -1,7 +1,8 @@
 import numpy as np
 import serial
 
-ser = serial.Serial('/dev/ttyACM0', 9600, timeout=1)  
+ser = serial.Serial("/dev/ttyACM0", 9600, timeout=1)
+
 
 def inverse_kinematics_3dof(target_pos, link_lengths):
     """
@@ -40,18 +41,16 @@ def inverse_kinematics_3dof(target_pos, link_lengths):
     print(f"{np.degrees(theta1)};{np.degrees(theta2)};{np.degrees(theta3)}")
 
     return tuple(np.degrees([theta1, theta2, theta3]))
+
+
 # Example usage
 link_lengths = (500, 250, 330)  # Lengths of the robot arm links
-target_pos = (1.5, 0.5, 0.2)    # Target position for the end effector
+target_pos = (1.5, 0.5, 0.2)  # Target position for the end effector
 
 angles = inverse_kinematics_3dof(target_pos, link_lengths)
 
-#ser.write(b'Hello, device!\n')  # Send data
+# ser.write(b'Hello, device!\n')  # Send data
 print("Joint angles (degrees):", angles)
 
 
-#L1 L2 angle is - 36 deg - 35.97 deg
-
-
-
-
+# L1 L2 angle is - 36 deg - 35.97 deg

@@ -163,7 +163,7 @@ class ArmTermGui(Node):
                     self._key_hotkey(tok)
             except Exception as exc:
                 self.get_logger().warn(f"key handler error: {exc}")
-   
+
     @staticmethod
     def _parse(data: str):
         arrows = {
@@ -198,7 +198,7 @@ class ArmTermGui(Node):
                 tokens.append(("CHAR", c))
             i += 1
         return tokens
-    
+
     def _exit_history_mode(self):
         if self.history_idx is not None:
             self.buffer = self.history_edit
@@ -229,13 +229,13 @@ class ArmTermGui(Node):
         elif tok == "BACKSPACE":
             self._exit_history_mode()
             if self.cursor > 0:
-                self.buffer = self.buffer[:self.cursor - 1] + self.buffer[self.cursor:]
+                self.buffer = self.buffer[: self.cursor - 1] + self.buffer[self.cursor :]
                 self.cursor -= 1
 
         elif tok == "DELETE":
             self._exit_history_mode()
             if self.cursor < len(self.buffer):
-                self.buffer = self.buffer[:self.cursor] + self.buffer[self.cursor + 1:]
+                self.buffer = self.buffer[: self.cursor] + self.buffer[self.cursor + 1 :]
 
         elif tok == "LEFT":
             if self.cursor > 0:
@@ -274,10 +274,10 @@ class ArmTermGui(Node):
 
         elif isinstance(tok, tuple) and tok[0] == "CHAR":
             self._exit_history_mode()
-            self.buffer = self.buffer[:self.cursor] + tok[1] + self.buffer[self.cursor:]
+            self.buffer = self.buffer[: self.cursor] + tok[1] + self.buffer[self.cursor :]
             self.cursor += 1
 
-    def _key_typing(self, tok):
+    def _key_typing_alt_alt_alt_alt(self, tok):
         if tok == "ENTER":
             text = self.buffer.strip()
             self.typing = False
@@ -300,7 +300,7 @@ class ArmTermGui(Node):
         elif tok == "BACKSPACE":
             self._exit_history_mode()
             if self.cursor > 0:
-                self.buffer = self.buffer[:self.cursor - 1] + self.buffer[self.cursor:]
+                self.buffer = self.buffer[: self.cursor - 1] + self.buffer[self.cursor :]
                 self.cursor -= 1
 
         elif tok == "LEFT":
@@ -339,7 +339,7 @@ class ArmTermGui(Node):
                 self.cursor = len(self.buffer)
                 self.history_idx = None
                 self.history_edit = ""
-            self.buffer = self.buffer[:self.cursor] + tok[1] + self.buffer[self.cursor:]
+            self.buffer = self.buffer[: self.cursor] + tok[1] + self.buffer[self.cursor :]
             self.cursor += 1
 
     def _key_hotkey(self, tok):
@@ -391,14 +391,14 @@ class ArmTermGui(Node):
         for dline in self.stepper_diamond():
             lines.append(row(dline))
         lines.append(hline("╠", "╣"))
-        recent = self.log[-self.LOG_ROWS:]
+        recent = self.log[-self.LOG_ROWS :]
         for _ in range(self.LOG_ROWS - len(recent)):
             lines.append(row(""))
         for entry in recent:
             lines.append(row(f"  {entry[:W - 2]}"))
         lines.append(hline("╠", "╣"))
         if self.typing:
-            shown = self.buffer[:self.cursor] + "|" + self.buffer[self.cursor:]
+            shown = self.buffer[: self.cursor] + "|" + self.buffer[self.cursor :]
             lines.append(row(f"  serial> {shown[:W - 11]}"))
         elif self.last_action and (time.time() - self.last_action_time < 3.0):
             lines.append(row(f"  >> {self.last_action[:W - 5]}"))
@@ -408,7 +408,7 @@ class ArmTermGui(Node):
 
         out = "\033[2J" if self._first_draw else ""
         self._first_draw = False
-        out += "\033[H" + "".join(l + "\033[K\n" for l in lines[:-1])
+        out += "\033[H" + "".join(line_item + "\033[K\n" for line_item in lines[:-1])
         out += lines[-1] + "\033[K\033[J"
         sys.stdout.write(out)
         sys.stdout.flush()

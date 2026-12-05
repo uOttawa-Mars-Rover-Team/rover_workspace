@@ -1,24 +1,21 @@
 #!/usr/bin/python3
 
-from typing import NamedTuple, TypeVar
+from concurrent.futures import ThreadPoolExecutor
+from enum import Enum
+from typing import TypeVar
 
-import rclpy # rospy for ROS2
+import numpy as np
+import rclpy  # rospy for ROS2
+from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from std_msgs.msg import String
 from sensor_msgs.msg import Joy
-from geometry_msgs.msg import TwistStamped
-from concurrent.futures import ThreadPoolExecutor
-from time import sleep
-from enum import Enum
-from std_msgs.msg import String
-from pynput import keyboard
-import numpy as np
-from std_msgs.msg import Float32
+from std_msgs.msg import Float32, String
+
 from general_interfaces.msg import GripperControl
-from general_interfaces.msg import ToggleMessage
 
 T = TypeVar("T")
+
 
 class Joy_IK_Controller(Node):
 
@@ -53,7 +50,9 @@ class Joy_IK_Controller(Node):
         self.tp_executor = ThreadPoolExecutor(max_workers=3)
 
         self.keyb_vel_sub = self.create_subscription(Float32, "/keyboard/arm_vel", self.keyb_cb, 20)
-        self.keyb_vel_sub = self.create_subscription(Float32, "/keyboard/arm_vel_tw", self.keyb_tw_cb, 20)
+        self.keyb_vel_sub = self.create_subscription(
+            Float32, "/keyboard/arm_vel_tw", self.keyb_tw_cb, 20
+        )
 
         # max_vel:    global scalar [0.4, 1.0], set by dial, applied to ALL joints
         # max_vel_tw: tower-only scalar [0.1, 1.0], multiplied ON TOP of max_vel for tower only
@@ -61,58 +60,65 @@ class Joy_IK_Controller(Node):
         self.max_vel = 1.0
         self.max_vel_tw = 1.0
 
-        self.servo_pub = self.create_publisher(TwistStamped, '/servo_node/delta_twist_cmds', 20)
+        self.servo_pub = self.create_publisher(TwistStamped, "/servo_node/delta_twist_cmds", 20)
         self.twist_stamped_msg = TwistStamped()
-        self.twist_stamped_msg.header.frame_id = 'base_footprint'
+        self.twist_stamped_msg.header.frame_id = "base_footprint"
 
-        self.vel_control_pub = self.create_publisher(GripperControl, '/gripper_control/gripper_velocities', 20)
+        self.vel_control_pub = self.create_publisher(
+            GripperControl, "/gripper_control/gripper_velocities", 20
+        )
         self.vel_control_msg = GripperControl()
-        self.cmd_pub = self.create_publisher(String, '/arm_cmd', 20)
+        self.cmd_pub = self.create_publisher(String, "/arm_cmd", 20)
 
-        self.joy_sub_logitech = self.create_subscription(Joy, "/joy/arm_cmd_logitech", self.joy_cb_logitech, 20)
+        self.joy_sub_logitech = self.create_subscription(
+            Joy, "/joy/arm_cmd_logitech", self.joy_cb_logitech, 20
+        )
         self.joy_sub_xbox = self.create_subscription(Joy, "/joy/arm_cmd_xbox", self.joy_cb_xbox, 20)
 
-        self.gpio_cmd = {'stepper1_en': True, 'stepper2_en': True, 'stepper3_en': True, 'stepper4_en': True}
+        self.gpio_cmd = {
+            "stepper1_en": True,
+            "stepper2_en": True,
+            "stepper3_en": True,
+            "stepper4_en": True,
+        }
         self.command = String()
         self.curr_cmd = ""
         self.prev_cmd = "!"
 
-        self.STOP_AXES = [0.0,0.0,0.0,0.0,0.0,0.0]
-        self.prev_axes = [0.0,0.0,0.0,0.0,0.0,-2.0]
-        self.curr_axes = [0.0,0.0,0.0,0.0,0.0,0.0]
+        self.STOP_AXES = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        self.prev_axes = [0.0, 0.0, 0.0, 0.0, 0.0, -2.0]
+        self.curr_axes = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
-        self.STOP_BTNS    = [0,0,0,0,0,0]
-        self.prev_btns_lt = [0,0,0,0,0,0,0,0,0,0,0,0,0]
-        self.curr_btns_lt = [0,0,0,0,0,0,0,0,0,0,0,0,0]
-        self.prev_btns_xb = [0,0,0,0,0,0,0,0,0,0,0,0]
-        self.curr_btns_xb = [0,0,0,0,0,0,0,0,0,0,0,0]
+        self.STOP_BTNS = [0, 0, 0, 0, 0, 0]
+        self.prev_btns_lt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.curr_btns_lt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.prev_btns_xb = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.curr_btns_xb = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         self.curr_btns_vo = [0] * 24
-        self.prev_btns_vo = [0] * 24 
-        
+        self.prev_btns_vo = [0] * 24
+
         self.speed_axis = [0.0]
 
         self.speed_raw = 0.0
-        self.xb_btns = [0,1,2,3,4,5,6,7,8,9,10]
+        self.xb_btns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         self.xb_axes = []
         if self.mode == "I":
             self.xb_axes = [1, 0, 2, 5, 3, 4]
         else:
             self.xb_axes = [0, 1, 2, 3, 4, 5]
 
-        self.lt_btns = [0,1,2,3,4,5,6,7,8,9,10,11]
+        self.lt_btns = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
         self.lt_axes = [2, 0, 1, 5, 4, 3]
-
 
     def joy_cb_logitech(self, message: Joy) -> None:
         btn_sum = 0
-        btns_zero = True
 
-        if (len(message.buttons) == 12):
+        if len(message.buttons) == 12:
             for i in range(12):
                 btn_sum += message.buttons[i]
                 self.curr_btns_lt[i] = message.buttons[self.lt_btns[i]]
             if btn_sum != 0:
-                btns_zero = False
+                pass
 
             self.curr_axes[2] = message.axes[self.lt_axes[3]]
             self.curr_axes[1] = message.axes[self.lt_axes[2]]
@@ -123,12 +129,12 @@ class Joy_IK_Controller(Node):
             # self.get_logger().info(f"speed_raw: {self.speed_raw}")
 
             self.joy_parser(message)
-        elif (len(message.buttons) == 24):
+        elif len(message.buttons) == 24:
             for i in range(24):
                 btn_sum += message.buttons[i]
                 self.curr_btns_vo[i] = message.buttons[i]
             if btn_sum != 0:
-                btns_zero = False
+                pass
 
             self.curr_axes[2] = message.axes[1]
             self.curr_axes[1] = message.axes[4]
@@ -140,15 +146,13 @@ class Joy_IK_Controller(Node):
 
             self.joy_parser(message)
 
-        elif (len(message.buttons) == 11):
+        elif len(message.buttons) == 11:
             self.get_logger().info("Xbox wired to logitech port")
         else:
             self.get_logger().info("Wrong controller gooba")
 
-
-
     def joy_cb_xbox(self, message: Joy) -> None:
-        if (len(message.buttons) == 11):
+        if len(message.buttons) == 11:
             for i in range(11):
                 self.curr_btns_xb[i] = message.buttons[self.xb_btns[i]]
 
@@ -157,11 +161,10 @@ class Joy_IK_Controller(Node):
             self.svd_pressed = message.axes[self.xb_axes[2]] < 0
             self.joy_parser(message)
 
-        elif (len(message.buttons) == 12):
+        elif len(message.buttons) == 12:
             self.get_logger().info("Logitech wired to xbox port")
         else:
             self.get_logger().info("Wrong controller gooba")
-
 
     def joy_parser(self, message: Joy) -> None:
 
@@ -212,7 +215,7 @@ class Joy_IK_Controller(Node):
 
                     if abs(new_speed - self.max_vel) > 0.01:
                         self.max_vel = new_speed
-                        self.get_logger().info(f'Max vel: {self.max_vel}')
+                        self.get_logger().info(f"Max vel: {self.max_vel}")
 
                     self.arrayRoundToMaxVelocity()
 
@@ -224,17 +227,25 @@ class Joy_IK_Controller(Node):
                         new_tw_vel = round(self.max_vel_tw + 0.1, 1)
                         if new_tw_vel <= 1.0:
                             self.max_vel_tw = new_tw_vel
-                            self.get_logger().info(f'Max tw scalar: {self.max_vel_tw}  →  tower speed: {round(self.max_vel * self.max_vel_tw, 3)}')
+                            self.get_logger().info(
+                                f"Max tw scalar: {self.max_vel_tw}  →  tower speed: {round(
+    self.max_vel * self.max_vel_tw, 3
+)}"
+                            )
                     elif self.curr_btns_lt[5] and not self.prev_btns_lt[5]:
                         new_tw_vel = round(self.max_vel_tw - 0.1, 1)
                         if new_tw_vel >= 0.1:
                             self.max_vel_tw = new_tw_vel
-                            self.get_logger().info(f'Max tw scalar: {self.max_vel_tw}  →  tower speed: {round(self.max_vel * self.max_vel_tw, 3)}')
+                            self.get_logger().info(
+                                f"Max tw scalar: {self.max_vel_tw}  →  tower speed: {round(
+    self.max_vel * self.max_vel_tw, 3
+)}"
+                            )
 
                     if self.curr_btns_xb[4]:
-                        self.send_servo_command('SV;C;1', 'Shoulder camera servo: up')
+                        self.send_servo_command("SV;C;1", "Shoulder camera servo: up")
                     elif self.svd_pressed:
-                        self.send_servo_command('SV;C;-1', 'Shoulder camera servo: down')
+                        self.send_servo_command("SV;C;-1", "Shoulder camera servo: down")
                     else:
                         if prev_svd_pressed or self.prev_btns_xb[4]:
                             self.servo_cmd_sent = False
@@ -242,14 +253,13 @@ class Joy_IK_Controller(Node):
                     self.prev_svd_pressed = self.svd_pressed
 
                     if self.curr_btns_xb[2] and not self.prev_btns_xb[2]:
-                        self.toggle_gpio('stepper1_en', 'TW', 'RA;stepper1')
+                        self.toggle_gpio("stepper1_en", "TW", "RA;stepper1")
                     if self.curr_btns_xb[3] and not self.prev_btns_xb[3]:
-                        self.toggle_gpio('stepper2_en', 'WP', 'RA;stepper2')
+                        self.toggle_gpio("stepper2_en", "WP", "RA;stepper2")
                     if self.curr_btns_xb[1] and not self.prev_btns_xb[1]:
-                        self.toggle_gpio('stepper3_en', 'WR', 'RA;stepper3')
+                        self.toggle_gpio("stepper3_en", "WR", "RA;stepper3")
                     if self.curr_btns_xb[0] and not self.prev_btns_xb[0]:
-                        self.toggle_gpio('stepper4_en', 'EE', 'RA;stepper4')
-
+                        self.toggle_gpio("stepper4_en", "EE", "RA;stepper4")
 
                     # Voice/aux button 16: tap → svT, held → svH (repeats), release → svR
                     if self.curr_btns_vo[14] and not self.prev_btns_vo[16]:
@@ -270,17 +280,16 @@ class Joy_IK_Controller(Node):
                     self.prev_btns_vo = list(self.curr_btns_vo)
 
                     self.curr_cmd = "S;"
-                    self.curr_cmd += str(round(self.curr_axes[0]*self.dirTW, 2))
+                    self.curr_cmd += str(round(self.curr_axes[0] * self.dirTW, 2))
                     self.curr_cmd += ";"
-                    self.curr_cmd += str(round(self.curr_axes[1]*self.dirL1, 2))
+                    self.curr_cmd += str(round(self.curr_axes[1] * self.dirL1, 2))
                     self.curr_cmd += ";"
-                    self.curr_cmd += str(round(self.curr_axes[2]*self.dirL2, 2))
+                    self.curr_cmd += str(round(self.curr_axes[2] * self.dirL2, 2))
                     self.curr_cmd += ";"
-                    self.curr_cmd += str(round(self.curr_axes[3]*self.dirWP, 2))
+                    self.curr_cmd += str(round(self.curr_axes[3] * self.dirWP, 2))
                     self.curr_cmd += ";"
-                    self.curr_cmd += str(round(self.curr_axes[4]*self.dirWR, 2))
+                    self.curr_cmd += str(round(self.curr_axes[4] * self.dirWR, 2))
                     self.curr_cmd += ";"
-
 
                     if self.curr_btns_vo[17]:
                         self.curr_cmd += str(-round(self.max_vel, 2))
@@ -294,7 +303,6 @@ class Joy_IK_Controller(Node):
                         self.prev_cmd = self.curr_cmd
                         self.command.data = self.curr_cmd
                         self.tp_executor.submit(self.cmd_pub_cmd, self.command)
-
 
     def servo_pub_cmd(self, servo_msg):
         self.servo_pub.publish(servo_msg)
@@ -340,6 +348,7 @@ class Joy_IK_Controller(Node):
     Tower (index 0) additionally scaled by max_vel_tw (LB/RB buttons).
     Tower effective speed = max_vel * max_vel_tw.
     """
+
     def arrayRoundToMaxVelocity(self):
         # All non-tower axes: global max_vel only
         for i in range(1, len(self.curr_axes)):
@@ -390,16 +399,16 @@ class Joy_IK_Controller(Node):
 
     def toggle_gpio(self, attr: str, label: str, cmd_str: str):
         self.gpio_cmd[attr] = not self.gpio_cmd[attr]
-        self.get_logger().info(f'{label} toggled: {self.gpio_cmd[attr]}')
-        if self.mode == 'M':
+        self.get_logger().info(f"{label} toggled: {self.gpio_cmd[attr]}")
+        if self.mode == "M":
             self.arm_cmd.data = f"{cmd_str}!"
             self.cmd_pub.publish(self.arm_cmd)
         else:
             self.gpio_pub.publish(self.gpio_cmd)
 
     def toggle_verbose(self):
-        self.get_logger().info('Verbose toggled')
-        if self.mode == 'M':
+        self.get_logger().info("Verbose toggled")
+        if self.mode == "M":
             msg = String()
             msg.data = "v;!"
             self.cmd_pub.publish(msg)

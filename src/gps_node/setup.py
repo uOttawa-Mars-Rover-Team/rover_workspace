@@ -11,9 +11,7 @@ package_name = package_info.find("name").text
 package_version = package_info.find("version").text
 package_description = package_info.find("description").text
 package_license = package_info.find("license").text
-package_maintainers = ", ".join(
-    [element.text for element in package_info.findall("maintainer")]
-)
+package_maintainers = ", ".join([element.text for element in package_info.findall("maintainer")])
 package_maintainer_emails = ", ".join(
     [element.attrib["email"] for element in package_info.findall("maintainer")]
 )

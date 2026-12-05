@@ -12,17 +12,14 @@ def generate_launch_description():
     joy_node = Node(
         package="joy",
         executable="joy_node",
+        output="screen",
     )
-    teleop_twist_joy_node = Node(
+
+    teleop_node = Node(
         package="teleop_twist_joy",
         executable="teleop_node",
         parameters=[teleop_joy_params],
         remappings=[("cmd_vel", "cmd_vel_teleop")],
     )
 
-    return LaunchDescription(
-        [
-            joy_node,
-            teleop_twist_joy_node,
-        ]
-    )
+    return LaunchDescription([joy_node, teleop_node])

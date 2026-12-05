@@ -1,53 +1,55 @@
-#!/usr/bin/env python3
-"""
-Launch joy_node + rover teleop controller together.
-
-Usage:
-    ros2 launch chassis_controls controller.launch.py
-"""
-
 from launch import LaunchDescription
 from launch.actions import SetEnvironmentVariable
 from launch_ros.actions import Node
 
 
 def generate_launch_description():
-
-    # Same env vars your old controller.sh set.
-    # controller.py reads these via os.environ.get(...).
     env_vars = [
-        SetEnvironmentVariable('ROS_DOMAIN_ID',   '0'),
-        SetEnvironmentVariable('JETSON_IP',       '192.168.1.201'),
-        SetEnvironmentVariable('OUTPUT_TOPIC',    'cmd_vel_teleop'),
-        SetEnvironmentVariable('ARM_CMD_TOPIC',   '/arm_cmd'),
-        SetEnvironmentVariable('ENABLE_BUTTON',   '4'),
-        SetEnvironmentVariable('SPEED_BUTTON',    '0'),
-        SetEnvironmentVariable('TURN_BUTTON',     '2'),
-        SetEnvironmentVariable('DEFAULT_SPEED',   '0.7'),
-        SetEnvironmentVariable('DEFAULT_TURN',    '0.4'),
+        SetEnvironmentVariable("ENABLE_BUTTON", "4"),
+        SetEnvironmentVariable("SPEED_BUTTON", "0"),
+        SetEnvironmentVariable("TURN_BUTTON", "2"),
+        SetEnvironmentVariable("DPAD_UP", "12"),
+        SetEnvironmentVariable("DPAD_DOWN", "13"),
+        SetEnvironmentVariable("DPAD_LEFT", "14"),
+        SetEnvironmentVariable("DPAD_RIGHT", "15"),
+        SetEnvironmentVariable("AXIS_LX", "0"),
+        SetEnvironmentVariable("AXIS_LT", "2"),
+        SetEnvironmentVariable("AXIS_RT", "5"),
+        SetEnvironmentVariable("AXIS_RX", "3"),
+        SetEnvironmentVariable("AXIS_RY", "4"),
+        SetEnvironmentVariable("DEFAULT_SPEED", "0.7"),
+        SetEnvironmentVariable("DEFAULT_TURN", "0.4"),
+        SetEnvironmentVariable("MAX_SPEED", "2.0"),
+        SetEnvironmentVariable("MIN_SPEED", "0.1"),
+        SetEnvironmentVariable("MAX_TURN", "1.5"),
+        SetEnvironmentVariable("MIN_TURN", "0.1"),
+        SetEnvironmentVariable("SPEED_STEP", "0.1"),
+        SetEnvironmentVariable("TURN_STEP", "0.05"),
+        SetEnvironmentVariable("RSTICK_DEADZONE", "0.3"),
+        SetEnvironmentVariable("OUTPUT_TOPIC", "cmd_vel_teleop"),
+        SetEnvironmentVariable("ARM_CMD_TOPIC", "/arm_cmd"),
+        SetEnvironmentVariable("JETSON_IP", "192.168.1.201"),
+        SetEnvironmentVariable("ARM_INVERT_X", "false"),
+        SetEnvironmentVariable("ARM_INVERT_Y", "false"),
     ]
 
-    # Physical gamepad -> /joy
     joy_node = Node(
-        package='joy',
-        executable='joy_node',
-        name='joy_node',
-        parameters=[{
-            'device_id': 0,
-            'deadzone': 0.05,
-            'autorepeat_rate': 20.0,
-        }],
-        output='log',   # keep quiet so it doesn't garble the TUI
-        arguments=['--ros-args', '--log-level', 'WARN'],
+        package="joy",
+        executable="joy_node",
+        output="screen",
+        parameters=[
+            {
+                "device_id": 0,
+                "deadzone": 0.05,
+                "autorepeat_rate": 20.0,
+            }
+        ],
     )
 
-    # Your teleop TUI node
     controller_node = Node(
-        package='chassis_controls',
-        executable='controller.py',   # keeps .py because it's ament_cmake
-        name='combined_teleop',
-        output='screen',
-        emulate_tty=True,             # required for the ANSI TUI to render
+        package="chassis_controls",
+        executable="controller.py",
+        output="screen",
     )
 
     return LaunchDescription(env_vars + [joy_node, controller_node])

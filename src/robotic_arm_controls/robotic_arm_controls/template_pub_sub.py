@@ -1,10 +1,12 @@
-#!/usr/bin/python3
-
+from typing import TypeVar
 
 import rclpy  # rospy for ROS2
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from std_msgs.msg import String  # msg used by publisher and subscriber
+
+#!/usr/bin/python3
+
 
 """
 Ignore this; this is for parameter helper function when we launch the
@@ -105,7 +107,8 @@ def main(args=None):
     )  # if any args specified on node startup (via ros2 run <package> <node> args...)
     templatenode = TemplateNode()  # class above
     rclpy.spin(templatenode)  # spin = debounce (run for as long as it's on)
-    rclpy.shutdown()  # when the spinning above stops, node should shutdown; i.e. SIGINT or otherwise
+    rclpy.shutdown()
+    # when the spinning above stops, node should shutdown; i.e. SIGINT or otherwise
 
 
 if __name__ == "__main__":

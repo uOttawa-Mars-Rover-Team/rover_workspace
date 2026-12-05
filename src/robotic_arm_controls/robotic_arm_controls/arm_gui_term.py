@@ -277,7 +277,7 @@ class ArmTermGui(Node):
             self.buffer = self.buffer[: self.cursor] + tok[1] + self.buffer[self.cursor :]
             self.cursor += 1
 
-    def _key_typing_alt_alt_alt(self, tok):
+    def _key_typing_alt_alt_alt_alt(self, tok):
         if tok == "ENTER":
             text = self.buffer.strip()
             self.typing = False

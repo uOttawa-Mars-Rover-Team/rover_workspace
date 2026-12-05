@@ -5,4 +5,4 @@ import pytest
 
 @pytest.mark.linter
 def test_linter():
-    """Pass linter check."""
+    """Pass test."""

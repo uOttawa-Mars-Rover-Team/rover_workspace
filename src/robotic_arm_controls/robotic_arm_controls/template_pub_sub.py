@@ -1,12 +1,12 @@
 #!/usr/bin/python3
 
 
-from typing import NamedTuple, TypeVar # For parameter helper function
+from typing import NamedTuple, TypeVar  # For parameter helper function
 
-import rclpy # rospy for ROS2
+import rclpy  # rospy for ROS2
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from std_msgs.msg import String # msg used by publisher and subscriber
+from std_msgs.msg import String  # msg used by publisher and subscriber
 
 """
 Ignore this; this is for parameter helper function when we launch the
@@ -18,6 +18,8 @@ T = TypeVar("T")
 Initializes a node used to receive messages from the "input_topic" and send
 messages associated with these control commands to the topic "output_topic"
 """
+
+
 class TemplateNode(Node):
 
     def __init__(self, node_name: str = "controller"):
@@ -40,20 +42,17 @@ class TemplateNode(Node):
         - output_topic: the topic to publish to
           (can listen by running: ros2 topic echo /output_topic)
         """
-        self.publisher = self.create_publisher(
-            String, 'output_topic', 20
-        )
+        self.publisher = self.create_publisher(String, "output_topic", 20)
 
         # Note: you can have as many pub/sub as you want; don't push the limits tho
 
         # The node's logger, may just use print() instead
-        self.get_logger().info(
-            f"Subscribing to messages from: {self.subscriber.topic_name}"
-        )
+        self.get_logger().info(f"Subscribing to messages from: {self.subscriber.topic_name}")
 
     """
     Main loop for processing input and/or outputting
     """
+
     def callback_function(self, message: String) -> None:
 
         # print message
@@ -68,6 +67,7 @@ class TemplateNode(Node):
     Helper function to declare and get the value of a ROS launch parameter,
     including support for default values.
     """
+
     def get_param(
         self,
         param_name: str,
@@ -93,14 +93,19 @@ class TemplateNode(Node):
 
         return param_val
 
+
 """
 Most of the code below should remain unchanged except maybe the node names
 """
+
+
 def main(args=None):
-    rclpy.init(args=args)           # if any args specified on node startup (via ros2 run <package> <node> args...)
-    templatenode = TemplateNode()   # class above
-    rclpy.spin(templatenode)        # spin = debounce (run for as long as it's on)
-    rclpy.shutdown()                # when the spinning above stops, node should shutdown; i.e. SIGINT or otherwise
+    rclpy.init(
+        args=args
+    )  # if any args specified on node startup (via ros2 run <package> <node> args...)
+    templatenode = TemplateNode()  # class above
+    rclpy.spin(templatenode)  # spin = debounce (run for as long as it's on)
+    rclpy.shutdown()  # when the spinning above stops, node should shutdown; i.e. SIGINT or otherwise
 
 
 if __name__ == "__main__":

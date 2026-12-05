@@ -15,24 +15,37 @@ Arm A:   D-pad axes -> /arm_cmd  (sends "SV;A;x;y!" only on change)
 Arm B:   Right stick  -> /arm_cmd  (sends "SV;B;x;y!" only on change)
 """
 
+import os
+import subprocess
+import sys
+import threading
+import time
+
 import rclpy
+from geometry_msgs.msg import Twist
 from rclpy.node import Node
 from sensor_msgs.msg import Joy
-from geometry_msgs.msg import Twist
 from std_msgs.msg import String
-import os
-import sys
-import time
-import subprocess
-import threading
 
 W = 48
 
 BTN_NAMES = [
-    "A", "B", "X", "Y",
-    "LB", "RB", "Back", "Start",
-    "Home", "LClick", "RClick",
-    "B11", "B12", "B13", "B14", "B15",
+    "A",
+    "B",
+    "X",
+    "Y",
+    "LB",
+    "RB",
+    "Back",
+    "Start",
+    "Home",
+    "LClick",
+    "RClick",
+    "B11",
+    "B12",
+    "B13",
+    "B14",
+    "B15",
 ]
 
 
@@ -81,63 +94,63 @@ class CombinedTeleop(Node):
     def __init__(self):
         super().__init__("combined_teleop")
 
-        self.enable_btn   = int(os.environ.get("ENABLE_BUTTON", "4"))
-        self.spd_btn      = int(os.environ.get("SPEED_BUTTON",  "0"))
-        self.turn_btn     = int(os.environ.get("TURN_BUTTON",   "2"))
+        self.enable_btn = int(os.environ.get("ENABLE_BUTTON", "4"))
+        self.spd_btn = int(os.environ.get("SPEED_BUTTON", "0"))
+        self.turn_btn = int(os.environ.get("TURN_BUTTON", "2"))
 
-        self.dpad_up      = int(os.environ.get("DPAD_UP",    "12"))
-        self.dpad_down    = int(os.environ.get("DPAD_DOWN",  "13"))
-        self.dpad_left    = int(os.environ.get("DPAD_LEFT",  "14"))
-        self.dpad_right   = int(os.environ.get("DPAD_RIGHT", "15"))
+        self.dpad_up = int(os.environ.get("DPAD_UP", "12"))
+        self.dpad_down = int(os.environ.get("DPAD_DOWN", "13"))
+        self.dpad_left = int(os.environ.get("DPAD_LEFT", "14"))
+        self.dpad_right = int(os.environ.get("DPAD_RIGHT", "15"))
 
-        self.axis_lx      = int(os.environ.get("AXIS_LX",      "0"))
-        self.axis_lt      = int(os.environ.get("AXIS_LT",      "2"))
-        self.axis_rt      = int(os.environ.get("AXIS_RT",      "5"))
+        self.axis_lx = int(os.environ.get("AXIS_LX", "0"))
+        self.axis_lt = int(os.environ.get("AXIS_LT", "2"))
+        self.axis_rt = int(os.environ.get("AXIS_RT", "5"))
         self.axis_dpad_lr = int(os.environ.get("AXIS_DPAD_LR", "6"))
         self.axis_dpad_ud = int(os.environ.get("AXIS_DPAD_UD", "7"))
 
         # Right stick axes
-        self.axis_rx      = int(os.environ.get("AXIS_RX", "3"))
-        self.axis_ry      = int(os.environ.get("AXIS_RY", "4"))
+        self.axis_rx = int(os.environ.get("AXIS_RX", "3"))
+        self.axis_ry = int(os.environ.get("AXIS_RY", "4"))
 
-        self.speed    = float(os.environ.get("DEFAULT_SPEED", "0.7"))
-        self.turn     = float(os.environ.get("DEFAULT_TURN",  "0.4"))
-        self.max_spd  = float(os.environ.get("MAX_SPEED",     "2.0"))
-        self.min_spd  = float(os.environ.get("MIN_SPEED",     "0.1"))
-        self.max_trn  = float(os.environ.get("MAX_TURN",      "1.5"))
-        self.min_trn  = float(os.environ.get("MIN_TURN",      "0.1"))
-        self.spd_step = float(os.environ.get("SPEED_STEP",    "0.1"))
-        self.trn_step = float(os.environ.get("TURN_STEP",     "0.05"))
+        self.speed = float(os.environ.get("DEFAULT_SPEED", "0.7"))
+        self.turn = float(os.environ.get("DEFAULT_TURN", "0.4"))
+        self.max_spd = float(os.environ.get("MAX_SPEED", "2.0"))
+        self.min_spd = float(os.environ.get("MIN_SPEED", "0.1"))
+        self.max_trn = float(os.environ.get("MAX_TURN", "1.5"))
+        self.min_trn = float(os.environ.get("MIN_TURN", "0.1"))
+        self.spd_step = float(os.environ.get("SPEED_STEP", "0.1"))
+        self.trn_step = float(os.environ.get("TURN_STEP", "0.05"))
 
         # Right stick deadzone
         self.rstick_deadzone = float(os.environ.get("RSTICK_DEADZONE", "0.3"))
 
-        drive_topic    = os.environ.get("OUTPUT_TOPIC",  "cmd_vel_teleop")
-        arm_topic      = os.environ.get("ARM_CMD_TOPIC", "/arm_cmd")
-        self.jetson_ip = os.environ.get("JETSON_IP",     "192.168.1.201")
+        drive_topic = os.environ.get("OUTPUT_TOPIC", "cmd_vel_teleop")
+        arm_topic = os.environ.get("ARM_CMD_TOPIC", "/arm_cmd")
+        self.jetson_ip = os.environ.get("JETSON_IP", "192.168.1.201")
 
         self.invert_x = os.environ.get("ARM_INVERT_X", "false").lower() == "true"
         self.invert_y = os.environ.get("ARM_INVERT_Y", "false").lower() == "true"
 
-        self.axes             = []
-        self.buttons          = []
-        self.prev_buttons     = []
-        self.cmd              = Twist()
-        self.last_action      = ""
+        self.axes = []
+        self.buttons = []
+        self.prev_buttons = []
+        self.cmd = Twist()
+        self.last_action = ""
         self.last_action_time = 0
-        self.started          = False
+        self.started = False
 
-        self.dpad_is_axes   = True
+        self.dpad_is_axes = True
         self.prev_dpad_axis = [0.0, 0.0]
         self.last_arm_a_cmd = None
         self.last_arm_b_cmd = None
 
-        self.jetson_reachable    = False
+        self.jetson_reachable = False
         self.ping_thread_running = True
         threading.Thread(target=self._ping_loop, daemon=True).start()
 
-        self.drive_pub = self.create_publisher(Twist,  f"/{drive_topic}", 10)
-        self.arm_pub   = self.create_publisher(String, arm_topic,         20)
+        self.drive_pub = self.create_publisher(Twist, f"/{drive_topic}", 10)
+        self.arm_pub = self.create_publisher(String, arm_topic, 20)
         self.create_subscription(Joy, "/joy", self.on_joy, 10)
 
         self.tui = TUI()
@@ -157,7 +170,7 @@ class CombinedTeleop(Node):
                     stderr=subprocess.DEVNULL,
                     timeout=3,
                 )
-                self.jetson_reachable = (result.returncode == 0)
+                self.jetson_reachable = result.returncode == 0
             except Exception:
                 self.jetson_reachable = False
             time.sleep(5.0)
@@ -177,12 +190,12 @@ class CombinedTeleop(Node):
         return max(0.0, min(100.0, pct))
 
     def on_joy(self, msg: Joy):
-        self.axes    = list(msg.axes)
+        self.axes = list(msg.axes)
         self.buttons = list(msg.buttons)
 
         if not self.started:
             self.started = True
-            n_ax  = len(self.axes)
+            n_ax = len(self.axes)
             n_btn = len(self.buttons)
             self.get_logger().info(f"Controller: {n_ax} axes, {n_btn} buttons")
 
@@ -209,10 +222,14 @@ class CombinedTeleop(Node):
             ud = self.axes[self.axis_dpad_ud]
             pl, pu = self.prev_dpad_axis
 
-            if   ud >  0.5 and pu <=  0.5: self._on_dpad_press(self.dpad_up)
-            elif ud < -0.5 and pu >= -0.5: self._on_dpad_press(self.dpad_down)
-            if   lr >  0.5 and pl <=  0.5: self._on_dpad_press(self.dpad_left)
-            elif lr < -0.5 and pl >= -0.5: self._on_dpad_press(self.dpad_right)
+            if ud > 0.5 and pu <= 0.5:
+                self._on_dpad_press(self.dpad_up)
+            elif ud < -0.5 and pu >= -0.5:
+                self._on_dpad_press(self.dpad_down)
+            if lr > 0.5 and pl <= 0.5:
+                self._on_dpad_press(self.dpad_left)
+            elif lr < -0.5 and pl >= -0.5:
+                self._on_dpad_press(self.dpad_right)
 
             self.prev_dpad_axis = [lr, ud]
             self._send_arm_a(lr, ud)
@@ -229,28 +246,28 @@ class CombinedTeleop(Node):
             old = self.speed
             self.speed = min(self.speed + self.spd_step, self.max_spd)
             if self.speed != old:
-                self.last_action      = f"Speed: {old:.2f} -> {self.speed:.2f} m/s"
+                self.last_action = f"Speed: {old:.2f} -> {self.speed:.2f} m/s"
                 self.last_action_time = t
 
         elif b == self.dpad_down and self.btn(self.spd_btn):
             old = self.speed
             self.speed = max(self.speed - self.spd_step, self.min_spd)
             if self.speed != old:
-                self.last_action      = f"Speed: {old:.2f} -> {self.speed:.2f} m/s"
+                self.last_action = f"Speed: {old:.2f} -> {self.speed:.2f} m/s"
                 self.last_action_time = t
 
         elif b == self.dpad_right and self.btn(self.turn_btn):
             old = self.turn
             self.turn = min(self.turn + self.trn_step, self.max_trn)
             if self.turn != old:
-                self.last_action      = f"Turn: {old:.2f} -> {self.turn:.2f} rad/s"
+                self.last_action = f"Turn: {old:.2f} -> {self.turn:.2f} rad/s"
                 self.last_action_time = t
 
         elif b == self.dpad_left and self.btn(self.turn_btn):
             old = self.turn
             self.turn = max(self.turn - self.trn_step, self.min_trn)
             if self.turn != old:
-                self.last_action      = f"Turn: {old:.2f} -> {self.turn:.2f} rad/s"
+                self.last_action = f"Turn: {old:.2f} -> {self.turn:.2f} rad/s"
                 self.last_action_time = t
 
     def _send_arm_a(self, raw_x, raw_y):
@@ -264,8 +281,10 @@ class CombinedTeleop(Node):
                 self.last_arm_a_cmd = cmd_str
             return
 
-        if self.invert_x: raw_x = -raw_x
-        if self.invert_y: raw_y = -raw_y
+        if self.invert_x:
+            raw_x = -raw_x
+        if self.invert_y:
+            raw_y = -raw_y
 
         sv_x = 1 if raw_x > 0.5 else (-1 if raw_x < -0.5 else 0)
         sv_y = 1 if raw_y > 0.5 else (-1 if raw_y < -0.5 else 0)
@@ -309,7 +328,7 @@ class CombinedTeleop(Node):
         if self.btn(self.enable_btn):
             rt = self.trig_pct(self.axis_rt)
             lt = self.trig_pct(self.axis_lt)
-            m.linear.x  = ((rt - lt) / 100.0) * self.speed
+            m.linear.x = ((rt - lt) / 100.0) * self.speed
             m.angular.z = self.axis(self.axis_lx) * self.turn
         self.cmd = m
         self.drive_pub.publish(m)
@@ -317,7 +336,7 @@ class CombinedTeleop(Node):
     def draw(self):
         t = self.tui
 
-        icon   = "🟢" if self.jetson_reachable else "🔴"
+        icon = "🟢" if self.jetson_reachable else "🔴"
         status = "JETSON: CONNECTED" if self.jetson_reachable else "JETSON: NOT CONNECTED"
 
         if not self.axes:
@@ -340,9 +359,9 @@ class CombinedTeleop(Node):
             t.flush()
             return
 
-        en     = self.btn(self.enable_btn)
-        rt     = self.trig_pct(self.axis_rt)
-        lt     = self.trig_pct(self.axis_lt)
+        en = self.btn(self.enable_btn)
+        rt = self.trig_pct(self.axis_rt)
+        lt = self.trig_pct(self.axis_lt)
         lx_pct = self.axis(self.axis_lx) * 100.0
         rx_pct = self.axis(self.axis_rx) * 100.0
         ry_pct = self.axis(self.axis_ry) * 100.0
@@ -379,7 +398,7 @@ class CombinedTeleop(Node):
         t.hline("╠", "╣")
         t.row("BUTTONS")
         for i in range(len(self.buttons)):
-            name  = BTN_NAMES[i] if i < len(BTN_NAMES) else f"B{i}"
+            name = BTN_NAMES[i] if i < len(BTN_NAMES) else f"B{i}"
             state = "■ ON " if self.btn(i) else "□ OFF"
             mk = ""
             if i == self.enable_btn:
@@ -396,18 +415,24 @@ class CombinedTeleop(Node):
             lr = self.axes[self.axis_dpad_lr]
             ud = self.axes[self.axis_dpad_ud]
 
-            lr_txt = "LEFT"  if lr >  0.5 else ("RIGHT" if lr < -0.5 else "---")
-            ud_txt = "UP"    if ud >  0.5 else ("DOWN"  if ud < -0.5 else "---")
+            lr_txt = "LEFT" if lr > 0.5 else ("RIGHT" if lr < -0.5 else "---")
+            ud_txt = "UP" if ud > 0.5 else ("DOWN" if ud < -0.5 else "---")
 
             if self.btn(self.spd_btn):
-                if ud_txt == "UP":   ud_txt = "UP   ◄ SPEED+"
-                if ud_txt == "DOWN": ud_txt = "DOWN ◄ SPEED-"
+                if ud_txt == "UP":
+                    ud_txt = "UP   ◄ SPEED+"
+                if ud_txt == "DOWN":
+                    ud_txt = "DOWN ◄ SPEED-"
             elif self.btn(self.turn_btn):
-                if lr_txt == "RIGHT": lr_txt = "RIGHT ◄ TURN+"
-                if lr_txt == "LEFT":  lr_txt = "LEFT  ◄ TURN-"
+                if lr_txt == "RIGHT":
+                    lr_txt = "RIGHT ◄ TURN+"
+                if lr_txt == "LEFT":
+                    lr_txt = "LEFT  ◄ TURN-"
             else:
-                if lr_txt != "---": lr_txt += " ◄ ARM A"
-                if ud_txt != "---": ud_txt += " ◄ ARM A"
+                if lr_txt != "---":
+                    lr_txt += " ◄ ARM A"
+                if ud_txt != "---":
+                    ud_txt += " ◄ ARM A"
 
             t.row(f"  Up/Down:    {ud_txt}")
             t.row(f"  Left/Right: {lr_txt}")

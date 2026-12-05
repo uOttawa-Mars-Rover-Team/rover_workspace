@@ -6,15 +6,13 @@ import os
 import xacro
 from ament_index_python import get_package_share_directory
 from ament_index_python.packages import get_package_share_directory
-from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
-from nav2_common.launch import RewrittenYaml
-
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
-from launch_ros.actions import SetParameter
+from launch_ros.actions import Node, SetParameter
+from launch_ros.substitutions import FindPackageShare
+from nav2_common.launch import RewrittenYaml
 
 
 def generate_launch_description():
@@ -78,9 +76,7 @@ def generate_launch_description():
     )
     rviz_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory("nav2_bringup"), "launch", "rviz_launch.py"
-            )
+            os.path.join(get_package_share_directory("nav2_bringup"), "launch", "rviz_launch.py")
         ),
         launch_arguments={"rviz_config": rviz_config_file}.items(),
     )
@@ -88,10 +84,7 @@ def generate_launch_description():
     return LaunchDescription(
         [
             use_sim_time_arg,
-            SetParameter(
-                name="use_sim_time",
-                value=LaunchConfiguration("use_sim_time")
-            ),
+            SetParameter(name="use_sim_time", value=LaunchConfiguration("use_sim_time")),
             rviz_config_arg,
             navigation2_cmd,
             rviz_cmd,

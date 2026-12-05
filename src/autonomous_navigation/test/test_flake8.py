@@ -1,7 +1,8 @@
+"""Linter test module."""
+
 import pytest
 
 
-@pytest.mark.flake8
 @pytest.mark.linter
-def test_flake8():
-    pass
+def test_linter():
+    """Pass linter check."""

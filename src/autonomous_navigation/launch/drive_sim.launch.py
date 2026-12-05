@@ -59,7 +59,8 @@ def generate_launch_description():
         ],
     )
 
-    # Run the spawner node from the gazebo_ros package. The entity name doesn't really matter if you only have a single robot.
+    # Run the spawner node from the gazebo_ros package. The entity name doesn't really matter
+    # if you only have a single robot.
     gazebo_spawn_entity_node = Node(
         package="gazebo_ros",
         executable="spawn_entity.py",

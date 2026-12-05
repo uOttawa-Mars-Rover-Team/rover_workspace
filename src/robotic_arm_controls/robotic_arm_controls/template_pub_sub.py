@@ -1,8 +1,6 @@
 #!/usr/bin/python3
 
 
-from typing import NamedTuple, TypeVar  # For parameter helper function
-
 import rclpy  # rospy for ROS2
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -29,7 +27,9 @@ class TemplateNode(Node):
         """
         - String is the msg type
         - 'input_topic' is the topic for which to listen to
-           (can test this by running: ros2 topic pub /input_topic std_msgs/msg/String "data: sadvfdshdsf")
+           (
+    can test this by running: ros2 topic pub /input_topic std_msgs/msg/String "data: sadvfdshdsf"
+)
         - self.callback_function is executed on every receipt of a msg
         - 20: queue size (msgs to keep in case node is slowed down)
         """

@@ -45,7 +45,8 @@ class KeyboardListener(Node):
         # ROS2 service client
         self.client = self.create_client(Trigger, "servo_node/start_servo")
 
-        # This delay ensures that the joy node has been instantiated before this message has been published
+        # This delay ensures that the joy node has been instantiated before this message has
+        # been published
         # which solves the problem of the joy node and keyboard initial velocity being different
         time.sleep(1)
         self.joy_vel_pub.publish(self.vel)
@@ -124,7 +125,7 @@ class KeyboardListener(Node):
             self.gpio_pub.publish(self.gpio_cmd)
 
     """
-    Toggles verbose mode 
+    Toggles verbose mode
     """
 
     def toggle_verbose(self):

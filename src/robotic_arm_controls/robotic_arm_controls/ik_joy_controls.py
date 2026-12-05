@@ -2,19 +2,17 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from enum import Enum
-from time import sleep
-from typing import NamedTuple, TypeVar
+from typing import TypeVar
 
 import numpy as np
 import rclpy  # rospy for ROS2
 from geometry_msgs.msg import TwistStamped
-from pynput import keyboard
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import Joy
 from std_msgs.msg import Float32, String
 
-from general_interfaces.msg import GripperControl, ToggleMessage
+from general_interfaces.msg import GripperControl
 
 T = TypeVar("T")
 
@@ -114,14 +112,13 @@ class Joy_IK_Controller(Node):
 
     def joy_cb_logitech(self, message: Joy) -> None:
         btn_sum = 0
-        btns_zero = True
 
         if len(message.buttons) == 12:
             for i in range(12):
                 btn_sum += message.buttons[i]
                 self.curr_btns_lt[i] = message.buttons[self.lt_btns[i]]
             if btn_sum != 0:
-                btns_zero = False
+                pass
 
             self.curr_axes[2] = message.axes[self.lt_axes[3]]
             self.curr_axes[1] = message.axes[self.lt_axes[2]]
@@ -137,7 +134,7 @@ class Joy_IK_Controller(Node):
                 btn_sum += message.buttons[i]
                 self.curr_btns_vo[i] = message.buttons[i]
             if btn_sum != 0:
-                btns_zero = False
+                pass
 
             self.curr_axes[2] = message.axes[1]
             self.curr_axes[1] = message.axes[4]

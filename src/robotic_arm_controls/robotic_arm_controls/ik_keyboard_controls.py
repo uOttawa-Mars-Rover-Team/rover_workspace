@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 import time
-from typing import NamedTuple, TypeVar
+from typing import TypeVar
 
 import rclpy
 from pynput import keyboard

@@ -277,7 +277,7 @@ class ArmTermGui(Node):
             self.buffer = self.buffer[: self.cursor] + tok[1] + self.buffer[self.cursor :]
             self.cursor += 1
 
-    def _key_typing(self, tok):
+    def _key_typing_alt(self, tok):
         if tok == "ENTER":
             text = self.buffer.strip()
             self.typing = False
@@ -408,7 +408,7 @@ class ArmTermGui(Node):
 
         out = "\033[2J" if self._first_draw else ""
         self._first_draw = False
-        out += "\033[H" + "".join(l + "\033[K\n" for l in lines[:-1])
+        out += "\033[H" + "".join(line_item + "\033[K\n" for line_item in lines[:-1])
         out += lines[-1] + "\033[K\033[J"
         sys.stdout.write(out)
         sys.stdout.flush()

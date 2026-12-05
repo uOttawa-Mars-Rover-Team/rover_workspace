@@ -11,7 +11,7 @@ from launch_ros.actions import Node
 def generate_launch_description():
     # Get the launch directory
     bringup_dir = get_package_share_directory("autonomous_navigation")
-    launch_dir = os.path.join(bringup_dir, "launch")
+    os.path.join(bringup_dir, "launch")
 
     # Launch configuration variables specific to simulation
     rviz_config_file = LaunchConfiguration("rviz_config_file")

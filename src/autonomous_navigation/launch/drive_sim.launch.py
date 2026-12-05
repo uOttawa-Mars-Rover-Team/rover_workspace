@@ -11,7 +11,7 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    package_name = "autonomous_navigation"
+    pass
 
     # Config and URDF paths
     pkg_path = os.path.join(get_package_share_directory("autonomous_navigation"))

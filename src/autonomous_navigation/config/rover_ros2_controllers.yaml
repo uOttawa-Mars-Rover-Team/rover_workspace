@@ -9,6 +9,10 @@ controller_manager:
     joint_broad:
       type: joint_state_broadcaster/JointStateBroadcaster
 
+# The virtual rover uses the SAME drive values as the real rover, copied from
+# src/chassis_controls/config/rover_ros2_controllers.yaml (read-only source).
+# A given velocity command therefore produces the same wheel speeds in Gazebo
+# as on the real rover. If the real values change, copy them here.
 diff_cont:
   ros__parameters:
     publish_rate: 100.0 # Hz
@@ -17,8 +21,32 @@ diff_cont:
 
     left_wheel_names: ["q1", "q4"]
     right_wheel_names: ["q2", "q3"]
-    wheel_separation: 0.7524 # center to center = 0.7524; inner to inner = 0.5698
-    wheel_radius: 0.20
+    pose_covariance_diagonal:
+      [0.001, 0.001, 1000000.0, 1000000.0, 1000000.0, 0.03]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 1000000.0, 1000000.0, 0.03]
+
+    wheels_per_side: 2
+    wheel_separation: 0.865 # same as real rover (nominal)
+    wheel_radius: 0.203005 # same as real rover
+
+    # Real rover's skid-steer correction for turning. Gazebo wheel friction is
+    # tuned later so the virtual rover turns the same amount as the real one.
+    wheel_separation_multiplier: 1.45
 
     open_loop: false
+    # Differs from the real rover on purpose: in simulation the EKF publishes
+    # odom -> base_link, so the controller must not publish it too.
     enable_odom_tf: false
+
+    linear:
+      x:
+        has_velocity_limits: true
+        max_velocity: 2.0 # m/s
+        has_acceleration_limits: true
+        max_acceleration: 2.5 # m/s^2
+    angular:
+      z:
+        has_velocity_limits: true
+        max_velocity: 4.0 # rad/s
+        has_acceleration_limits: true
+        max_acceleration: 16.0 # rad/s^2

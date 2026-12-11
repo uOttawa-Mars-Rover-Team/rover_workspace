@@ -9,9 +9,9 @@
 
     <xacro:property name="chassis_mass" value="20.0" />
     <xacro:property name="wheel_mass" value="7.5" />
-    <xacro:property name="wheel_offset_x" value="0.38" />
+    <xacro:property name="wheel_offset_x" value="0.386" />
     <xacro:property name="wheel_offset_z" value="0.198" />
-    <xacro:property name="wheel_radius" value="0.20" />
+    <xacro:property name="wheel_radius" value="0.203" />
     <xacro:property name="wheel_thickness" value="0.175" />
 
     <xacro:property name="wheel_mu" value="0.5" />

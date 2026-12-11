@@ -91,7 +91,7 @@ def generate_launch_description():
         name="pointcloud_to_scan",
         output="screen",
         remappings=[
-            ("cloud_in", "/sensor_msgs/PointCloud2"),
+            ("cloud_in", "/lidar/points"),
             ("scan", "/scan"),
         ],
         parameters=[

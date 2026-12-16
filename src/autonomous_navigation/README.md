@@ -15,8 +15,7 @@ source install/setup.bash
 | Launch file | What it does |
 | --- | --- |
 | `launch.py` | RViz + `robot_state_publisher` + `joint_state_publisher` — just view the robot model, no simulation |
-| `drive_sim.launch.py` | Modern Gazebo world (`smalltown.world`), rover drive, simulated 3D lidar, GPS/IMU, and joystick teleop |
-| `waypoints.launch.py` | Gazebo (`obstacles.world`) + Nav2 + RViz — full autonomous navigation demo |
+| `drive_sim.launch.py` | Gazebo world (`smalltown.world`), virtual rover, simulated 3D lidar, GPS/IMU, joystick, `twist_mux`, RViz. `control:=auto` adds Nav2 |
 | `navigation.launch.py` | Nav2 planner/controller/behaviour nodes. **Include-only** — not useful on its own |
 | `localization_launch.py` | Nav2 `map_server` + `amcl`. **Include-only** |
 | `gps_navsat.launch.py` | Dual-EKF + `navsat_transform` for GPS-based localisation on the real rover |
@@ -54,30 +53,35 @@ ros2 topic info /scan
 ros2 topic hz /scan
 ```
 
-Then drive it with **one** of the following, in a separate terminal:
+Who drives is decided by `twist_mux`, with the same priorities as the real
+rover: the joystick (`/cmd_vel_teleop`) always beats Nav2
+(`/cmd_vel_autonomous`).
+
+| Argument | Values | Meaning |
+| --- | --- | --- |
+| `control` | `manual` (default), `auto` | `auto` starts Nav2. The joystick still overrides it. |
+| `joy_id` | `0` (default), `1`, … | Which gamepad to use, if several are plugged in |
+
+**Joystick:** plug the gamepad into the PC; the launch starts `joy_node`
+itself. Hold **L2** (enable) and use the left stick; **L1** is turbo.
+
+**Keyboard** (no gamepad), in a separate terminal:
 
 ```bash
-# keyboard
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 run teleop_twist_keyboard teleop_twist_keyboard \
-  --ros-args -r /cmd_vel:=/diff_cont/cmd_vel_unstamped
+  --ros-args -p stamped:=true -r /cmd_vel:=/cmd_vel_teleop
 ```
 
-```bash
-# joystick (two terminals)
-ros2 run joy joy_node
-ros2 run teleop_twist_joy teleop_node
-```
+**Autonomous:** `ros2 launch autonomous_navigation drive_sim.launch.py control:=auto`,
+then in RViz click **Nav2 Goal** and click a target. The rover plans a path and
+drives there. Move the joystick at any time to take over.
 
-Pass `joy_device:=/dev/input/js0` if your controller is not on `js2`.
-
-### Autonomous navigation demo
-
-```bash
-ros2 launch autonomous_navigation waypoints.launch.py
-```
-
-In RViz, click **Nav2 Goal** in the top toolbar and click a target pose on the
-map. The rover should plan a path and drive there in Gazebo.
+> The simulation only talks to nodes on **this computer**
+> (`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`), because it uses the same topic
+> names as the real rover. Set the same variable in any other terminal you use
+> with the sim (`ros2 topic echo`, keyboard teleop, …), or those terminals will
+> not see it.
 
 ### GPS localisation on the real rover
 

@@ -9,8 +9,12 @@ from launch.actions import (
     AppendEnvironmentVariable,
     DeclareLaunchArgument,
     ExecuteProcess,
+    IncludeLaunchDescription,
+    SetEnvironmentVariable,
 )
-from launch.substitutions import LaunchConfiguration
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import EqualsSubstitution, LaunchConfiguration
 
 
 def generate_launch_description():
@@ -26,23 +30,32 @@ def generate_launch_description():
     )
     ekf_config_file = os.path.join(pkg_path, "config/ekf.yaml")
     gz_bridge_config_file = os.path.join(pkg_path, "config/gz_bridge.yaml")
-    rviz_config_file = os.path.join(pkg_path, "rviz/urdf_config.rviz")
+    rviz_config_file = os.path.join(pkg_path, "rviz/nav2_config.rviz")
+    twist_mux_config_file = os.path.join(pkg_path, "config/twist_mux.yaml")
+    nav2_params_file = os.path.join(pkg_path, "config/nav2_no_map_params.yaml")
     gazebo_world_file = os.path.join(pkg_path, "world/smalltown.world")
 
     # URDF
     robot_description_config = xacro.process_file(urdf_file)
 
     # Launch configurations
-    joy_device_launch_config = LaunchConfiguration(
-        "joy_device"
-    )  # Joystick device for teleop control
 
     # Launch arguments
-    joy_device_arg = DeclareLaunchArgument("joy_device", default_value="/dev/input/js2")
+    joy_id_arg = DeclareLaunchArgument(
+        "joy_id",
+        default_value="0",
+        description="Which gamepad to use (0 = first one plugged in)",
+    )
     use_sim_time_arg = DeclareLaunchArgument(
         name="use_sim_time",
         default_value="True",
         description="Flag for node to follow sim clock",
+    )
+    control_arg = DeclareLaunchArgument(
+        name="control",
+        default_value="manual",
+        choices=["manual", "auto"],
+        description="manual: joystick only. auto: Nav2 drives, joystick overrides",
     )
     rviz_config_arg = DeclareLaunchArgument(
         name="rvizconfig",
@@ -130,12 +143,12 @@ def generate_launch_description():
         os.path.join(os.environ.get("CONDA_PREFIX", "/usr"), "lib", "OGRE-Next"),
     )
 
-    diff_drive_spawner = Node(
-        package="controller_manager", executable="spawner", arguments=["diff_cont"]
-    )
-
-    joint_broad_spawner = Node(
-        package="controller_manager", executable="spawner", arguments=["joint_broad"]
+    # One spawner for both controllers. Two spawners started at the same time
+    # race each other and sometimes leave diff_cont unloaded.
+    controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["joint_broad", "diff_cont"],
     )
 
     joy_node = Node(
@@ -143,7 +156,11 @@ def generate_launch_description():
         executable="joy_node",
         name="joy_node_sim",
         parameters=[
-            {"dev": joy_device_launch_config, "deadzone": 0.3, "autorepeat_rate": 20.0}
+            {
+                "device_id": LaunchConfiguration("joy_id"),
+                "deadzone": 0.3,
+                "autorepeat_rate": 20.0,
+            }
         ],
     )
 
@@ -159,7 +176,33 @@ def generate_launch_description():
                 "publish_stamped_twist": True,
             },
         ],
-        remappings=[("cmd_vel", "diff_cont/cmd_vel")],
+        remappings=[("cmd_vel", "cmd_vel_teleop")],
+    )
+
+    # Picks who drives, exactly like on the real rover: the joystick
+    # (/cmd_vel_teleop) beats Nav2 (/cmd_vel_autonomous). The winner goes to
+    # the drive controller, which only accepts TwistStamped.
+    twist_mux_node = Node(
+        package="twist_mux",
+        executable="twist_mux",
+        parameters=[
+            twist_mux_config_file,
+            {"use_stamped": True, "use_sim_time": LaunchConfiguration("use_sim_time")},
+        ],
+        remappings=[("cmd_vel_out", "diff_cont/cmd_vel")],
+    )
+
+    # Nav2 only runs in control:=auto. Click "Nav2 Goal" in RViz to send a goal.
+    nav2_include = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(pkg_path, "launch", "navigation.launch.py")
+        ),
+        launch_arguments={
+            "use_sim_time": LaunchConfiguration("use_sim_time"),
+            "params_file": nav2_params_file,
+            "autostart": "True",
+        }.items(),
+        condition=IfCondition(EqualsSubstitution(LaunchConfiguration("control"), "auto")),
     )
 
     robot_localization_node = Node(
@@ -184,7 +227,13 @@ def generate_launch_description():
     # Launch them all!
     return LaunchDescription(
         [
-            joy_device_arg,
+            # Keep the simulation on this computer. The sim uses the same topic
+            # names as the real rover (/diff_cont/cmd_vel, /cmd_vel_teleop,
+            # /cmd_vel_autonomous), so without this a PC on the rover's network
+            # would also drive the REAL rover.
+            SetEnvironmentVariable("ROS_AUTOMATIC_DISCOVERY_RANGE", "LOCALHOST"),
+            joy_id_arg,
+            control_arg,
             use_sim_time_arg,
             rviz_config_arg,
             resource_path_action,
@@ -205,10 +254,11 @@ def generate_launch_description():
             pointcloud_to_scan_node,
             robot_state_publisher_node,
             gazebo_spawn_entity_node,
-            diff_drive_spawner,
-            joint_broad_spawner,
+            controller_spawner,
             joy_node,
             teleop_node,
+            twist_mux_node,
+            nav2_include,
             robot_localization_node,
             rviz_node,
         ]

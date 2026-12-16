@@ -6,9 +6,10 @@
 # Modified from
 # https://github.com/ros-navigation/navigation2/blob/3dc1b51f5275fff73ca360a541116755a7b84f1e/nav2_bringup/launch/navigation_launch.py
 # Modifications:
-#   - change remappings where the remapped/new topic is "cmd_vel" to
-#     "diff_cont/cmd_vel_unstamped" (send Twist messages to
-#     diff_cont/cmd_vel_unstamped instead of cmd_vel)
+#   - Nav2's final velocity command goes to "cmd_vel_autonomous", one of the
+#     twist_mux inputs. twist_mux then picks between it and the joystick
+#     (/cmd_vel_teleop wins) and drives diff_cont. Never publish to diff_cont
+#     directly.
 
 # Copyright (c) 2018 Intel Corporation
 #
@@ -176,7 +177,7 @@ def generate_launch_description():
                 respawn_delay=2.0,
                 parameters=[configured_params],
                 arguments=["--ros-args", "--log-level", log_level],
-                remappings=remappings + [("cmd_vel", "diff_cont/cmd_vel_unstamped")],
+                remappings=remappings + [("cmd_vel", "cmd_vel_autonomous")],
             ),
             Node(
                 package="nav2_bt_navigator",
@@ -212,7 +213,7 @@ def generate_launch_description():
                 remappings=remappings
                 + [
                     ("cmd_vel", "cmd_vel_nav"),
-                    ("cmd_vel_smoothed", "diff_cont/cmd_vel_unstamped"),
+                    ("cmd_vel_smoothed", "cmd_vel_autonomous"),
                 ],
             ),
             Node(
@@ -261,7 +262,7 @@ def generate_launch_description():
                 plugin="behavior_server::BehaviorServer",
                 name="behavior_server",
                 parameters=[configured_params],
-                remappings=remappings + [("cmd_vel", "diff_cont/cmd_vel_unstamped")],
+                remappings=remappings + [("cmd_vel", "cmd_vel_autonomous")],
             ),
             ComposableNode(
                 package="nav2_bt_navigator",
@@ -285,7 +286,7 @@ def generate_launch_description():
                 remappings=remappings
                 + [
                     ("cmd_vel", "cmd_vel_nav"),
-                    ("cmd_vel_smoothed", "diff_cont/cmd_vel_unstamped"),
+                    ("cmd_vel_smoothed", "cmd_vel_autonomous"),
                 ],
             ),
             ComposableNode(

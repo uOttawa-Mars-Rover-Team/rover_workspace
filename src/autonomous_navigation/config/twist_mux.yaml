@@ -1,0 +1,17 @@
+# Same priorities as the real rover, copied from
+# src/chassis_controls/config/twist_mux.config.yaml (read-only source; copied
+# so the simulation does not depend on the hardware package). Keep in sync.
+#
+# The input with the highest priority that is still publishing wins:
+#   joystick (/cmd_vel_teleop) always overrides Nav2 (/cmd_vel_autonomous).
+twist_mux:
+  ros__parameters:
+    topics:
+      teleop:
+        topic: cmd_vel_teleop
+        timeout: 2.0
+        priority: 90
+      autonomous:
+        topic: cmd_vel_autonomous
+        timeout: 2.0
+        priority: 20

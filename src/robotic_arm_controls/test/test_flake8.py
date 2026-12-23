@@ -15,6 +15,9 @@
 import pytest
 from ament_flake8.main import main_with_errors
 
+# Style is checked by the CI linter step (Black, isort, flake8), which conflicts with ament style.
+pytestmark = pytest.mark.skip(reason="Style is checked in CI with Black, isort and flake8")
+
 
 @pytest.mark.flake8
 @pytest.mark.linter

@@ -1,12 +1,12 @@
+#!/usr/bin/python3
+
+
 from typing import TypeVar
 
 import rclpy  # rospy for ROS2
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from std_msgs.msg import String  # msg used by publisher and subscriber
-
-#!/usr/bin/python3
-
 
 """
 Ignore this; this is for parameter helper function when we launch the
@@ -29,9 +29,8 @@ class TemplateNode(Node):
         """
         - String is the msg type
         - 'input_topic' is the topic for which to listen to
-           (
-    can test this by running: ros2 topic pub /input_topic std_msgs/msg/String "data: sadvfdshdsf"
-)
+           (can test this by running:
+           ros2 topic pub /input_topic std_msgs/msg/String "data: sadvfdshdsf")
         - self.callback_function is executed on every receipt of a msg
         - 20: queue size (msgs to keep in case node is slowed down)
         """
@@ -107,8 +106,8 @@ def main(args=None):
     )  # if any args specified on node startup (via ros2 run <package> <node> args...)
     templatenode = TemplateNode()  # class above
     rclpy.spin(templatenode)  # spin = debounce (run for as long as it's on)
-    rclpy.shutdown()
     # when the spinning above stops, node should shutdown; i.e. SIGINT or otherwise
+    rclpy.shutdown()
 
 
 if __name__ == "__main__":

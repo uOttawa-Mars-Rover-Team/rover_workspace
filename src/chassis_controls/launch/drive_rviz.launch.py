@@ -9,11 +9,15 @@ def generate_launch_description():
         [FindPackageShare("chassis_controls"), "config", "drive.rviz"]
     )
 
-    rviz_node = Node(
+    start_rviz_cmd = Node(
         package="rviz2",
         executable="rviz2",
         arguments=["-d", rviz_config_file],
         output="screen",
     )
 
-    return LaunchDescription([rviz_node])
+    return LaunchDescription(
+        [
+            start_rviz_cmd,
+        ]
+    )

@@ -117,8 +117,6 @@ class Joy_IK_Controller(Node):
             for i in range(12):
                 btn_sum += message.buttons[i]
                 self.curr_btns_lt[i] = message.buttons[self.lt_btns[i]]
-            if btn_sum != 0:
-                pass
 
             self.curr_axes[2] = message.axes[self.lt_axes[3]]
             self.curr_axes[1] = message.axes[self.lt_axes[2]]
@@ -133,8 +131,6 @@ class Joy_IK_Controller(Node):
             for i in range(24):
                 btn_sum += message.buttons[i]
                 self.curr_btns_vo[i] = message.buttons[i]
-            if btn_sum != 0:
-                pass
 
             self.curr_axes[2] = message.axes[1]
             self.curr_axes[1] = message.axes[4]
@@ -228,18 +224,16 @@ class Joy_IK_Controller(Node):
                         if new_tw_vel <= 1.0:
                             self.max_vel_tw = new_tw_vel
                             self.get_logger().info(
-                                f"Max tw scalar: {self.max_vel_tw}  →  tower speed: {round(
-    self.max_vel * self.max_vel_tw, 3
-)}"
+                                f"Max tw scalar: {self.max_vel_tw}  →  "
+                                f"tower speed: {round(self.max_vel * self.max_vel_tw, 3)}"
                             )
                     elif self.curr_btns_lt[5] and not self.prev_btns_lt[5]:
                         new_tw_vel = round(self.max_vel_tw - 0.1, 1)
                         if new_tw_vel >= 0.1:
                             self.max_vel_tw = new_tw_vel
                             self.get_logger().info(
-                                f"Max tw scalar: {self.max_vel_tw}  →  tower speed: {round(
-    self.max_vel * self.max_vel_tw, 3
-)}"
+                                f"Max tw scalar: {self.max_vel_tw}  →  "
+                                f"tower speed: {round(self.max_vel * self.max_vel_tw, 3)}"
                             )
 
                     if self.curr_btns_xb[4]:

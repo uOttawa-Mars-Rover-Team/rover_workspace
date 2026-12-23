@@ -232,77 +232,6 @@ class ArmTermGui(Node):
                 self.buffer = self.buffer[: self.cursor - 1] + self.buffer[self.cursor :]
                 self.cursor -= 1
 
-        elif tok == "DELETE":
-            self._exit_history_mode()
-            if self.cursor < len(self.buffer):
-                self.buffer = self.buffer[: self.cursor] + self.buffer[self.cursor + 1 :]
-
-        elif tok == "LEFT":
-            if self.cursor > 0:
-                self.cursor -= 1
-
-        elif tok == "RIGHT":
-            if self.cursor < len(self.buffer):
-                self.cursor += 1
-
-        elif tok == "HOME":
-            self.cursor = 0
-
-        elif tok == "END":
-            self.cursor = len(self.buffer)
-
-        elif tok == "UP":
-            if self.history:
-                if self.history_idx is None:
-                    self.history_edit = self.buffer
-                    self.history_idx = len(self.history) - 1
-                elif self.history_idx > 0:
-                    self.history_idx -= 1
-                self.buffer = self.history[self.history_idx]
-                self.cursor = len(self.buffer)
-
-        elif tok == "DOWN":
-            if self.history_idx is not None:
-                if self.history_idx < len(self.history) - 1:
-                    self.history_idx += 1
-                    self.buffer = self.history[self.history_idx]
-                else:
-                    self.history_idx = None
-                    self.buffer = self.history_edit
-                    self.history_edit = ""
-                self.cursor = len(self.buffer)
-
-        elif isinstance(tok, tuple) and tok[0] == "CHAR":
-            self._exit_history_mode()
-            self.buffer = self.buffer[: self.cursor] + tok[1] + self.buffer[self.cursor :]
-            self.cursor += 1
-
-    def _key_typing_alt_alt_alt_alt(self, tok):
-        if tok == "ENTER":
-            text = self.buffer.strip()
-            self.typing = False
-            self.history_idx = None
-            self.history_edit = ""
-            self.buffer = ""
-            self.cursor = 0
-            if text:
-                self.history.append(text)
-                self.send(proto.raw(text), f"serial: {text}")
-
-        elif tok == "ESC":
-            self.typing = False
-            self.history_idx = None
-            self.history_edit = ""
-            self.buffer = ""
-            self.cursor = 0
-            self.toast("serial prompt cancelled")
-
-        elif tok == "BACKSPACE":
-            self._exit_history_mode()
-            if self.cursor > 0:
-                self.buffer = self.buffer[: self.cursor - 1] + self.buffer[self.cursor :]
-                self.cursor -= 1
-
         elif tok == "LEFT":
             if self.cursor > 0:
                 self.cursor -= 1
@@ -408,7 +337,7 @@ class ArmTermGui(Node):
 
         out = "\033[2J" if self._first_draw else ""
         self._first_draw = False
-        out += "\033[H" + "".join(line_item + "\033[K\n" for line_item in lines[:-1])
+        out += "\033[H" + "".join(ln + "\033[K\n" for ln in lines[:-1])
         out += lines[-1] + "\033[K\033[J"
         sys.stdout.write(out)
         sys.stdout.flush()

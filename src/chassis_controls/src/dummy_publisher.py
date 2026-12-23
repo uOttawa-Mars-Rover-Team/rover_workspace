@@ -15,15 +15,11 @@ class MyPublisher(Node):
 
         # Create a PD publisher
         self.pd_publisher = self.create_publisher(PowerData, "PowerData", 10)
-        self.get_logger().info(
-            f"Publishing PD messages at: {self.pd_publisher.topic_name}"
-        )
+        self.get_logger().info(f"Publishing PD messages at: {self.pd_publisher.topic_name}")
 
         # Create a MD publisher
         self.md_publisher = self.create_publisher(MotorData, "MotorData", 10)
-        self.get_logger().info(
-            f"Publishing MD messages at: {self.md_publisher.topic_name}"
-        )
+        self.get_logger().info(f"Publishing MD messages at: {self.md_publisher.topic_name}")
 
         # Set a timer to call publish_data() every 2 seconds (0.5Hz).
         timer_period = 2
@@ -33,9 +29,7 @@ class MyPublisher(Node):
     def publish_data(self):
         # PowerData publishing
         currents = [round(random.random() * 4, 2) for i in range(16)]
-        message = PowerData(
-            voltage=12.0 + random.uniform(-1, 1), currents=currents, filled=4
-        )
+        message = PowerData(voltage=12.0 + random.uniform(-1, 1), currents=currents, filled=4)
 
         self.pd_publisher.publish(message)
         self.get_logger().info(f"Published a PD message: {message}")

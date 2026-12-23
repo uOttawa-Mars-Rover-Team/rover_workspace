@@ -40,13 +40,13 @@ def generate_launch_description():
         package="robotic_arm_controls",
         executable="integrative_control",
         parameters=[
-            {"scale_linear":  0.5},
+            {"scale_linear": 0.5},
             {"scale_angular": 0.5},
             {"dirTW": -1},
-            {"dirL1":  1},
+            {"dirL1": 1},
             {"dirL2": -1},
-            {"dirWP":  1},
-            {"dirWR":  1},
+            {"dirWP": 1},
+            {"dirWR": 1},
         ],
         output="screen",
     )
@@ -69,17 +69,19 @@ def generate_launch_description():
         executable="m_router",
         parameters=[
             {"timeout_delay": 0.1},
-            {"serial_dev":    "/dev/ttyACM0"},
-            {"baudrate":      9600},
-            {"read_enable":   True},
+            {"serial_dev": "/dev/ttyACM0"},
+            {"baudrate": 9600},
+            {"read_enable": True},
         ],
         output="screen",
     )
 
-    return launch.LaunchDescription([
-        controller_1_joy,
-        controller_2_joy,
-        integrative_control,
-        keyboard_controls,
-        m_router,
-    ])
+    return launch.LaunchDescription(
+        [
+            controller_1_joy,
+            controller_2_joy,
+            integrative_control,
+            keyboard_controls,
+            m_router,
+        ]
+    )

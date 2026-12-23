@@ -1,22 +1,24 @@
+import random
+
 import rclpy
 from rclpy.node import Node
-import random
 
 from general_interfaces.msg import GPS
 
 # Rough modifiable test for rover icon movement on dashboard nav map
 
+
 class GPSDummyNode(Node):
 
     def __init__(self, node_name: str = "gps_dymmy_node"):
-        super().__init__('gps_dummy_node')
-        self.publisher_ = self.create_publisher(GPS, 'GPS', 10)
+        super().__init__("gps_dummy_node")
+        self.publisher_ = self.create_publisher(GPS, "GPS", 10)
         timer_period = 0.1
         self.timer = self.create_timer(timer_period, self.timer_callback)
 
     def timer_callback(self):
         msg = GPS()
-        
+
         msg.fix = 1
         msg.satellites = 12
 
@@ -37,6 +39,7 @@ class GPSDummyNode(Node):
         self.publisher_.publish(msg)
         # self.get_logger().info('Publishing test GPS jitter')
 
+
 def main(args=None):
     rclpy.init(args=args)
     gps_dummy_node = GPSDummyNode()
@@ -47,5 +50,5 @@ def main(args=None):
     rclpy.shutdown()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
